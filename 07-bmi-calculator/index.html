@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BMI Kalkulyator</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', sans-serif; background: #f0f4ff; display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; padding: 2rem 1rem; }
+  .card { background: #fff; border-radius: 24px; padding: 2rem; max-width: 440px; width: 100%; box-shadow: 0 10px 40px rgba(0,0,0,0.1); }
+  h1 { text-align: center; color: #2d3436; margin-bottom: 1.5rem; }
+  .toggle { display: flex; background: #f0f4ff; border-radius: 10px; padding: 4px; margin-bottom: 1.5rem; }
+  .toggle button { flex: 1; padding: 8px; border: none; border-radius: 8px; cursor: pointer; font-size: 0.9rem; background: transparent; color: #636e72; transition: all 0.2s; }
+  .toggle button.active { background: #fff; color: #6c5ce7; font-weight: bold; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+  .input-group { margin-bottom: 1.2rem; }
+  label { display: block; color: #636e72; font-size: 0.85rem; margin-bottom: 6px; font-weight: 500; }
+  input[type="number"] { width: 100%; padding: 0.8rem 1rem; border: 2px solid #e0e0e0; border-radius: 12px; font-size: 1rem; outline: none; transition: border 0.2s; }
+  input[type="number"]:focus { border-color: #6c5ce7; }
+  input[type="range"] { width: 100%; accent-color: #6c5ce7; margin-top: 6px; }
+  .range-val { text-align: right; color: #6c5ce7; font-weight: bold; font-size: 0.9rem; }
+  .calc-btn { width: 100%; padding: 0.9rem; background: #6c5ce7; color: #fff; border: none; border-radius: 12px; font-size: 1rem; font-weight: bold; cursor: pointer; transition: all 0.2s; margin-top: 0.5rem; }
+  .calc-btn:hover { background: #5a4bd6; transform: translateY(-1px); }
+  .result { margin-top: 1.5rem; padding: 1.5rem; border-radius: 16px; text-align: center; display: none; }
+  .bmi-val { font-size: 3.5rem; font-weight: bold; }
+  .bmi-cat { font-size: 1.2rem; font-weight: 600; margin-top: 4px; }
+  .bmi-desc { font-size: 0.85rem; margin-top: 8px; opacity: 0.8; }
+  .scale { margin-top: 1.5rem; }
+  .scale-bar { display: flex; height: 10px; border-radius: 10px; overflow: hidden; margin: 8px 0; }
+  .scale-bar div { flex: 1; }
+  .scale-labels { display: flex; justify-content: space-between; font-size: 0.7rem; color: #888; }
+  .marker-row { position: relative; height: 16px; margin-bottom: 2px; }
+  .marker { position: absolute; transform: translateX(-50%); font-size: 1.2rem; transition: left 0.5s; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>⚖️ BMI Kalkulyator</h1>
+  <div class="toggle">
+    <button class="active" onclick="setUnit('metric',this)">Metrik (kg/cm)</button>
+    <button onclick="setUnit('imperial',this)">Imperial (lb/in)</button>
+  </div>
+  <div class="input-group">
+    <label>Vazn (<span id="weightUnit">kg</span>)</label>
+    <input type="number" id="weight" value="70" min="1" max="500">
+    <input type="range" id="weightSlider" min="30" max="200" value="70" oninput="document.getElementById('weight').value=this.value;document.getElementById('wVal').textContent=this.value">
+    <div class="range-val"><span id="wVal">70</span> <span id="wUnitSlider">kg</span></div>
+  </div>
+  <div class="input-group">
+    <label>Bo'y (<span id="heightUnit">cm</span>)</label>
+    <input type="number" id="height" value="170" min="1" max="300">
+    <input type="range" id="heightSlider" min="100" max="250" value="170" oninput="document.getElementById('height').value=this.value;document.getElementById('hVal').textContent=this.value">
+    <div class="range-val"><span id="hVal">170</span> <span id="hUnitSlider">cm</span></div>
+  </div>
+  <div class="input-group">
+    <label>Yosh</label>
+    <input type="number" id="age" value="25" min="1" max="120">
+  </div>
+  <button class="calc-btn" onclick="calculate()">Hisoblash</button>
+  <div class="result" id="result">
+    <div class="bmi-val" id="bmiVal"></div>
+    <div class="bmi-cat" id="bmiCat"></div>
+    <div class="bmi-desc" id="bmiDesc"></div>
+    <div class="scale">
+      <div class="marker-row"><div class="marker" id="marker">▼</div></div>
+      <div class="scale-bar">
+        <div style="background:#3498db;flex:1.5"></div>
+        <div style="background:#2ecc71;flex:1"></div>
+        <div style="background:#f39c12;flex:1"></div>
+        <div style="background:#e74c3c;flex:1.5"></div>
+      </div>
+      <div class="scale-labels"><span>Semiz emas</span><span>Normal</span><span>Ortiqcha</span><span>Semiz</span></div>
+    </div>
+  </div>
+</div>
+<script>
+  let unit = 'metric';
+  function setUnit(u, btn) {
+    unit = u;
+    document.querySelectorAll('.toggle button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const isMetric = u === 'metric';
+    ['weightUnit','wUnitSlider'].forEach(id => document.getElementById(id).textContent = isMetric ? 'kg' : 'lb');
+    ['heightUnit','hUnitSlider'].forEach(id => document.getElementById(id).textContent = isMetric ? 'cm' : 'in');
+  }
+  
+  function calculate() {
+    let w = parseFloat(document.getElementById('weight').value);
+    let h = parseFloat(document.getElementById('height').value);
+    if (!w || !h) return;
+    if (unit === 'imperial') { w = w * 0.453592; h = h * 2.54; }
+    const bmi = w / ((h/100) ** 2);
+    const r = document.getElementById('result');
+    r.style.display = 'block';
+    document.getElementById('bmiVal').textContent = bmi.toFixed(1);
+    
+    let cat, color, desc, pct;
+    if (bmi < 18.5) { cat = 'Semiz emas (Oz vaznli)'; color = '#3498db'; desc = 'Vazningizni oshirishga harakat qiling. Shifokor bilan maslahatlashing.'; pct = (bmi/18.5)*25; }
+    else if (bmi < 25) { cat = 'Normal vazn ✓'; color = '#2ecc71'; desc = 'Ajoyib! Siz sog\'lom vazn oralig\'idasiz. Shunday davom eting!'; pct = 25 + ((bmi-18.5)/6.5)*25; }
+    else if (bmi < 30) { cat = 'Ortiqcha vazn'; color = '#f39c12'; desc = 'Ovqatlanish va jismoniy faollikka e\'tibor bering.'; pct = 50 + ((bmi-25)/5)*25; }
+    else { cat = 'Semirlik'; color = '#e74c3c'; desc = 'Shifokor bilan maslahatlashish tavsiya etiladi.'; pct = Math.min(75 + ((bmi-30)/10)*25, 97); }
+    
+    r.style.background = color + '22';
+    document.getElementById('bmiVal').style.color = color;
+    document.getElementById('bmiCat').textContent = cat;
+    document.getElementById('bmiCat').style.color = color;
+    document.getElementById('bmiDesc').textContent = desc;
+    document.getElementById('marker').style.left = pct + '%';
+  }
+</script>
+</body>
+</html>
